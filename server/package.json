@@ -1,0 +1,13 @@
+{
+  "name": "task-manager-server",
+  "version": "1.0.0",
+  "description": "Basic full-stack Task Manager - Express REST API backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

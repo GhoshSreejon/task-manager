@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Task Manager - React + Node/Express</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: #f4f5f7; margin: 0; padding: 40px 20px; }
+  .app { max-width: 480px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 24px 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+  h1 { font-size: 20px; color: #1f3864; margin-bottom: 18px; }
+  form { display: flex; gap: 8px; margin-bottom: 18px; }
+  input[type="text"] { flex: 1; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  button { padding: 8px 14px; border: none; border-radius: 6px; background: #1f3864; color: #fff; cursor: pointer; font-size: 14px; }
+  button:hover { background: #16294a; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+  li span { font-size: 14px; }
+  li.done span { text-decoration: line-through; color: #999; }
+  .actions button { background: transparent; color: #1f3864; padding: 4px 8px; font-size: 12px; }
+  .actions button.delete { color: #c0392b; }
+  .empty { color: #888; font-size: 14px; text-align: center; padding: 12px 0; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<!-- React + ReactDOM (CDN, no build step needed) -->
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<!-- Babel standalone so we can write JSX directly in the browser -->
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const API_URL = "http://localhost:4000/api/tasks";
+
+function App() {
+  const [tasks, setTasks] = React.useState([]);
+  const [title, setTitle] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+
+  // Fetch tasks from the Express API on load
+  React.useEffect(() => {
+    fetch(API_URL)
+      .then(res => res.json())
+      .then(data => { setTasks(data); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const addTask = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    })
+      .then(res => res.json())
+      .then(newTask => {
+        setTasks(prev => [...prev, newTask]);
+        setTitle("");
+      });
+  };
+
+  const toggleDone = (task) => {
+    fetch(`${API_URL}/${task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: !task.done }),
+    })
+      .then(res => res.json())
+      .then(updated => {
+        setTasks(prev => prev.map(t => (t.id === updated.id ? updated : t)));
+      });
+  };
+
+  const deleteTask = (id) => {
+    fetch(`${API_URL}/${id}`, { method: "DELETE" })
+      .then(() => setTasks(prev => prev.filter(t => t.id !== id)));
+  };
+
+  return (
+    <div className="app">
+      <h1>Task Manager</h1>
+
+      <form onSubmit={addTask}>
+        <input
+          type="text"
+          placeholder="Add a new task..."
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <button type="submit">Add</button>
+      </form>
+
+      {loading ? (
+        <p className="empty">Loading tasks...</p>
+      ) : tasks.length === 0 ? (
+        <p className="empty">No tasks yet. Add one above.</p>
+      ) : (
+        <ul>
+          {tasks.map(task => (
+            <li key={task.id} className={task.done ? "done" : ""}>
+              <span onClick={() => toggleDone(task)} style={{ cursor: "pointer" }}>
+                {task.title}
+              </span>
+              <div className="actions">
+                <button onClick={() => toggleDone(task)}>
+                  {task.done ? "Undo" : "Done"}
+                </button>
+                <button className="delete" onClick={() => deleteTask(task.id)}>
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+</body>
+</html>
